@@ -82,15 +82,16 @@ void World::spawnFlora() {
         f32 r = p.radius + 10.f + rng.nextFloat()*90.f;
         pos = {clamp(p.pos.x + std::cos(a)*r, 0.f, width), clamp(p.pos.y + std::sin(a)*r, 0.f, height)};
     }
-    flora.push_back({pos, 35.f+rng.nextFloat()*25.f, 2.5f+rng.nextFloat()*3.5f, true, rng.nextFloat()*0.3f});
+    flora.push_back({pos, 55.f+rng.nextFloat()*25.f, 2.5f+rng.nextFloat()*3.5f, true, rng.nextFloat()*0.3f});
 }
 
 void World::spawnFauna(bool carn) {
     Fauna f;
     f.pos       = {rng.nextFloat()*width, rng.nextFloat()*height};
     f.velocity  = {(rng.nextFloat()-0.5f)*20.f, (rng.nextFloat()-0.5f)*20.f};
-    f.speed     = carn ? 55.f : 45.f;  f.max_speed = carn ? 80.f : 65.f;
-    f.size      = carn ? 10.f :  6.f;  f.fov_radius= carn ? 120.f: 90.f;
+    f.speed      = carn ? 55.f : 50.f;  f.max_speed = carn ? 80.f : 75.f;
+    f.size       = carn ? 10.f :  6.f;  
+    f.fov_radius = carn ? 120.f: 140.f; 
     f.state     = FaunaState::Wandering; f.alive = true;
     f.max_age   = 85.f + rng.nextFloat()*35.f;
     f.energy    = 80.f;  f.max_energy = 100.f;
@@ -170,16 +171,17 @@ void World::update(f32 dt) {
 
         if (cr.health<=0.f) { cr.is_infected ? stats_disease++ : stats_starved++; cr.alive=false; continue; }
         if (cr.age>=cr.max_age) { stats_old_age++; cr.alive=false; continue; }
-
-        if (cr.age>cr.max_age*0.12f && cr.energy>cr.max_energy*0.70f &&
-            cr.health>cr.max_health*0.50f && cr.thirst>cr.max_thirst*0.35f &&
-            !cr.is_infected)
-        {
-            cr.energy -= cr.max_energy*0.32f;
+        f32 rep_energy_req = cr.diet_kind < 0.5f ? cr.max_energy * 0.55f : cr.max_energy * 0.80f;
+        f32 rep_cost       = cr.diet_kind < 0.5f ? cr.max_energy * 0.25f : cr.max_energy * 0.45f;
+        if (cr.age > cr.max_age * 0.12f && cr.energy > rep_energy_req &&
+                cr.health > cr.max_health * 0.50f && cr.thirst > cr.max_thirst * 0.35f &&
+                !cr.is_infected)   {
+            cr.energy -= rep_cost;
             stats_births++;
-            
+
             Fauna baby;
             baby.pos       = cr.pos + Vec2{rng.nextFloat()*8.f-4.f, rng.nextFloat()*8.f-4.f};
+            baby.energy    = rep_cost;
             baby.speed     = std::max(10.f, mutateVal(cr.speed, rng));
             baby.max_speed = std::max(20.f, mutateVal(cr.max_speed, rng));
             baby.size      = std::max(2.5f, mutateVal(cr.size, rng));
@@ -263,23 +265,28 @@ void World::update(f32 dt) {
             desired += (cr.pos-pred_pos).normalized() * (cr.max_speed*outs[1]*1.3f);
             cr.state = FaunaState::Fleeing;
         }
-        if (has_water && (outs[2]>0.28f || cr.thirst<18.f)) {
-            f32 u = cr.thirst<18.f ? 1.6f : outs[2];
-            desired += (water_pos-cr.pos).normalized() * (cr.max_speed*u);
-            if (cr.state!=FaunaState::Fleeing) cr.state=FaunaState::Drinking;
-        } else if (has_target && outs[0]>0.22f) {
+        if (has_water && cr.thirst < cr.max_thirst * 0.75f && (outs[2] > 0.55f || cr.thirst < 25.f)) {
+            f32 u = cr.thirst < 25.f ? 1.6f : outs[2];
+            desired += (water_pos - cr.pos).normalized() * (cr.max_speed * u);
+            if (cr.state != FaunaState::Fleeing) cr.state = FaunaState::Drinking;
+        }
+
+        else if (has_target && outs[0]>0.22f) {
             desired += (target_pos-cr.pos).normalized() * (cr.max_speed*outs[0]);
             if (cr.state!=FaunaState::Fleeing) {
                 cr.state = cr.diet_kind>0.5f ? FaunaState::Hunting : FaunaState::Foraging;
             }
         }
         
-        if (social_count>0.f && outs[3]>0.28f) {
-            Vec2 avg = social_center * (1.f/social_count);
-            desired += (avg-cr.pos).normalized()*(cr.max_speed*outs[3]*0.45f);
-            if (cr.state==FaunaState::Wandering) cr.state=FaunaState::Socializing;
+        if (social_count > 0.f && outs[3] > 0.55f) {
+            Vec2 avg = social_center * (1.f / social_count);
+            f32 dist_to_center = cr.pos.distTo(avg);
+            if (dist_to_center > cr.size * 3.0f) {
+                desired += (avg - cr.pos).normalized() * (cr.max_speed * outs[3] * 0.45f);
+                if (cr.state == FaunaState::Wandering) cr.state = FaunaState::Socializing;
+            }
         }
-        
+
         desired += Vec2{rng.nextFloat()*2.f-1.f, rng.nextFloat()*2.f-1.f}*(cr.max_speed*outs[4]);
 
         f32 age_fac = std::max(0.4f,1.f-(cr.age/cr.max_age)*0.55f);
