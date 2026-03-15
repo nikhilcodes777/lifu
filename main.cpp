@@ -44,6 +44,7 @@ int main(int argc, char** argv) {
         const f32 cycle_real = 4.f * world.season_duration / time_scale;
         recorder.start(SCREEN_W, SCREEN_H, FPS, record_path, cycle_real);
     }
+    RenderTexture2D target = LoadRenderTexture(SCREEN_W, SCREEN_H);
     while (!WindowShouldClose()) {
         const f32 dt = GetFrameTime();
         
@@ -58,14 +59,24 @@ int main(int argc, char** argv) {
             world.update(std::min(rem, STEP));
         }
 
+
+        BeginTextureMode(target);
+            world.draw();
+            world.drawUI(SCREEN_W, time_scale, ui_font);
+        EndTextureMode();
+
         BeginDrawing();
             world.draw();
             world.drawUI(SCREEN_W, time_scale,ui_font);
         EndDrawing();
-        if (recorder.recording && !recorder.captureFrame(dt))
-            break;   
+        if (recorder.recording){
+        Image frame = LoadImageFromTexture(target.texture);
+            if(!recorder.captureFrame(frame,dt)) {
+                break;
+            }
+        }
     }
-    
+    UnloadRenderTexture(target);
     CloseWindow();
     
     return 0;

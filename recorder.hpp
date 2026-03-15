@@ -28,6 +28,7 @@ struct FfmpegRecorder {
             " -s %dx%d"
             " -r %.2f"
             " -i pipe:0"
+            " -vf vflip"
             " -c:v libx264"
             " -crf 18"
             " -preset fast"
@@ -44,12 +45,11 @@ struct FfmpegRecorder {
         return true;
     }
 
-    bool captureFrame(f32 dt) {
+    bool captureFrame(Image frame,f32 dt) {
         if (!recording || !pipe) return false;
 
         elapsed += dt;
 
-        Image frame = LoadImageFromScreen();
         ImageFormat(&frame, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
 
         const usize byte_count = (usize)frame.width * (usize)frame.height * 4;
