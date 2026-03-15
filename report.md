@@ -1,5 +1,5 @@
 # Simulation Report
-
+https://github.com/user-attachments/assets/017584c8-07a3-42e1-b7f8-3166175f5efa
 ## Overview
 
 This report documents the behaviour, mechanics, and observed dynamics of the Neural Ecosystem simulation. The goal is to make the attached video fully legible to someone who has never seen the source code — explaining what every visual element means, how the biological rules work, and what the long-run population dynamics tell us.
