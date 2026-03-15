@@ -309,12 +309,15 @@ void World::update(f32 dt) {
     pop_hist_timer += dt;
     if (pop_hist_timer >= 0.5f) {
         pop_hist_timer = 0.f;
-        u16 herb=0, carn=0;
+        u16 herb=0, carn=0,omni=0;
         for (const auto& cr : fauna) if (cr.alive) {
             if      (cr.diet_kind<0.35f) herb=static_cast<u16>(std::min(static_cast<i32>(herb)+1,65535));
             else if (cr.diet_kind>0.65f) carn=static_cast<u16>(std::min(static_cast<i32>(carn)+1,65535));
+            else                         omni = static_cast<u16>(std::min(static_cast<i32>(omni)+1, 65535));
         }
-        pop_hist_herb[pop_hist_idx]=herb; pop_hist_carn[pop_hist_idx]=carn;
+        pop_hist_herb[pop_hist_idx] = herb; 
+        pop_hist_carn[pop_hist_idx] = carn;
+        pop_hist_omni[pop_hist_idx] = omni;
         pop_hist_idx=(pop_hist_idx+1)%HIST_LEN;
     }
 }
@@ -494,8 +497,9 @@ void World::drawUI(i32 screen_width, f32 time_scale,const Font& font) const {
 
     u16 max_val=10;
     for (usize hi=0;hi<HIST_LEN;++hi) {
-        if (pop_hist_herb[hi]>max_val) max_val=pop_hist_herb[hi];
-        if (pop_hist_carn[hi]>max_val) max_val=pop_hist_carn[hi];
+        if (pop_hist_herb[hi] > max_val) max_val=pop_hist_herb[hi];
+        if (pop_hist_carn[hi] > max_val) max_val=pop_hist_carn[hi];
+        if (pop_hist_omni[hi] > max_val) max_val = pop_hist_omni[hi];
     }
     const f32 mf=static_cast<f32>(max_val), gw_f=static_cast<f32>(gw), gh_f=static_cast<f32>(gh);
 
@@ -511,12 +515,16 @@ void World::drawUI(i32 screen_width, f32 time_scale,const Font& font) const {
     };
     
     drawHistLine(pop_hist_herb, ctp::withAlpha(ctp::Sky, 220));
+    drawHistLine(pop_hist_omni, ctp::withAlpha(ctp::Mauve, 220));
     drawHistLine(pop_hist_carn, ctp::withAlpha(ctp::Red, 220));
 
     DrawRectangle(gx+4,  y+4, 12, 4, ctp::Sky);
     drawText("Herb", gx+19, y+2, 16, ctp::Sky);
-    DrawRectangle(gx+62, y+4, 12, 4, ctp::Red);
-    drawText("Carn", gx+77, y+2, 16, ctp::Red);
+    DrawRectangle(gx+62, y+4, 12, 4, ctp::Mauve);
+    drawText("Omni", gx+77, y+2, 16, ctp::Mauve);
+    DrawRectangle(gx+125, y+4, 12, 4, ctp::Red);
+    drawText("Carn", gx+140, y+2, 16, ctp::Red);
+
     drawText(TextFormat("pk %d", max_val), gx+4, y+gh-13, 10, ctp::Overlay1);
     y += gh + 8;
 

@@ -29,8 +29,9 @@ public:
     f32 flora_spawn_rate = 0.07f;
     usize max_flora = 550;
 
-    u16 pop_hist_herb[HIST_LEN] = {};
-    u16 pop_hist_carn[HIST_LEN] = {};
+    u16 pop_hist_herb[HIST_LEN] = {0};
+    u16 pop_hist_carn[HIST_LEN] = {0};
+    u16 pop_hist_omni[HIST_LEN] = {0};
     usize pop_hist_idx = 0;
     f32 pop_hist_timer = 0.f;
 
